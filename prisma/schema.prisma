@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum TransactionType {
+  DEPOSIT
+  TRANSFER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      Role     @default(USER)
+  wallet    Wallet?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Wallet {
+  id                   String        @id @default(uuid())
+  userId               String        @unique
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance              Decimal       @default(0) @db.Decimal(18, 8)
+  currency             String        @default("USDT")
+  sentTransactions     Transaction[] @relation("SenderWallet")
+  receivedTransactions Transaction[] @relation("ReceiverWallet")
+  updatedAt            DateTime      @updatedAt
+}
+
+model Transaction {
+  id               String          @id @default(uuid())
+  type             TransactionType
+  amount           Decimal         @db.Decimal(18, 8)
+  description      String?
+  senderWalletId   String?
+  senderWallet     Wallet?         @relation("SenderWallet", fields: [senderWalletId], references: [id])
+  receiverWalletId String
+  receiverWallet   Wallet          @relation("ReceiverWallet", fields: [receiverWalletId], references: [id])
+  createdAt        DateTime        @default(now())
+
+  @@index([senderWalletId])
+  @@index([receiverWalletId])
+  @@index([amount])
+}
